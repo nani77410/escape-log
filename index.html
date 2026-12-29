@@ -1017,6 +1017,68 @@ function loadAllRooms() {
   return Array.from(map.values());
 }
 
+/* Room numbers must always be a gapless 1..N sequence.
+   Collects every surviving added room sorted by its current n, drops stale
+   esc_add_* / esc_edit_* / esc_del_* room keys (never touching other keys),
+   and rewrites them as esc_add_1 .. esc_add_N with n = 1..N.
+   Base records (BASE_DATA) keep fixed numbers, so compaction is skipped when
+   BASE_DATA is non-empty. Returns true when anything was rewritten. */
+function compactRoomNumbers() {
+  if (BASE_DATA.length > 0) return false;
+
+  const roomKeys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k) continue;
+    if (k.startsWith("esc_add_") || k.startsWith("esc_edit_") || k.startsWith("esc_del_")) {
+      roomKeys.push(k);
+    }
+  }
+
+  // Mirror loadAllRooms(): one entry per n (last key wins), deleted/invalid dropped.
+  const byN = new Map();
+  for (const k of roomKeys) {
+    if (!k.startsWith("esc_add_")) continue; // orphaned edit/tombstone keys for base data
+    let item = null;
+    try { item = JSON.parse(localStorage.getItem(k)); } catch (e) { continue; }
+    if (!item || item.deleted) continue;
+    if (typeof item.n !== "number" || !isFinite(item.n)) {
+      const suffix = k.slice("esc_add_".length);
+      const fromKey = Number(suffix);
+      if (suffix === "" || !isFinite(fromKey)) continue;
+      item.n = fromKey;
+    }
+    byN.set(item.n, { key: k, item });
+  }
+  const rooms = Array.from(byN.values()).sort((a, b) => a.item.n - b.item.n);
+
+  // Already a clean 1..N set with matching keys? Nothing to write.
+  let clean = rooms.length === roomKeys.length;
+  if (clean) {
+    for (let i = 0; i < rooms.length; i++) {
+      if (rooms[i].key !== "esc_add_" + (i + 1) || rooms[i].item.n !== i + 1) { clean = false; break; }
+    }
+  }
+  if (clean) return false;
+
+  const keepKeys = new Set();
+  const writes = [];
+  rooms.forEach((r, i) => {
+    const newN = i + 1;
+    const newKey = "esc_add_" + newN;
+    keepKeys.add(newKey);
+    writes.push([newKey, JSON.stringify(Object.assign({}, r.item, { n: newN }))]);
+  });
+
+  // Write the compacted set first (old values are already in memory),
+  // then remove every old room key that is not part of the new 1..N set.
+  for (const [k, v] of writes) localStorage.setItem(k, v);
+  for (const k of roomKeys) {
+    if (!keepKeys.has(k)) localStorage.removeItem(k);
+  }
+  return true;
+}
+
 function escapeHtml(s) {
   return String(s || "").replace(/[&<>"']/g, c => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -1336,9 +1398,12 @@ document.getElementById("save-btn").addEventListener("click", () => {
 
 document.getElementById("delete-btn").addEventListener("click", () => {
   if (editingIsNew) {
-    localStorage.removeItem("esc_add_" + editingNum);
+    const deletedNum = editingNum;
+    localStorage.removeItem("esc_add_" + deletedNum);
+    const renumbered = compactRoomNumbers();
+    lastRandomRoom = null;
     closeSheet();
-    showToast(`#${editingNum} 삭제했어요`);
+    showToast(renumbered ? `#${deletedNum} 삭제 · 번호 재정렬 완료` : `#${deletedNum} 삭제했어요`);
     render();
   }
 });
@@ -1375,6 +1440,8 @@ document.getElementById("rank-backdrop").addEventListener("click", e => {
   if (e.target.id === "rank-backdrop") document.getElementById("rank-backdrop").classList.remove("open");
 });
 
+// Heal any numbering gap left by an older version (e.g. #6,7,8,9,11 -> #1..5) once on startup.
+try { compactRoomNumbers(); } catch (e) {}
 render();
 </script>
 <script>
