@@ -1,0 +1,1354 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0E1615">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="방탈출 로그북">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>방탈출 로그북</title>
+<style>
+/*
+  Three worlds this could be:
+  1. Dusty wooden evidence board with pinned polaroids and red string (warm brown + paper index cards)
+  2. Escape room lobby backlit key-rack & brass plaque wall (deep emerald-obsidian ground + warm brass gold plaques)
+  3. Crisp white cinema ticket-stub binder
+
+  Chosen: #2 — Escape room lobby backlit key-rack & brass plaque wall.
+  Ground: #0E1615 (deep slate-emerald lobby dark), surface #15211F, elevated #1C2C29, brass gold #E5B85B.
+  Light mode mirrors sunlit lobby travertine marble (#F3F0E8) with dark emerald ink (#152320) and burnished brass (#9A6E12).
+  Every room sits as a numbered brass-tagged plaque on the wall; tapping a plaque opens its drawer to edit tier/clear/no-hint/memo.
+*/
+
+:root {
+  --bg: #0E1615;
+  --surface: #15211F;
+  --surface-2: #1C2C29;
+  --surface-3: #243834;
+  --line: rgba(229, 184, 91, 0.16);
+  --line-soft: rgba(241, 239, 232, 0.08);
+  --text: #F2EFE7;
+  --text-sub: #B7C1BC;
+  --text-dim: #8D9B95;
+  --brass: #E5B85B;
+  --brass-soft: rgba(229, 184, 91, 0.16);
+  --brass-ink: #141A18;
+  --life: #F4A9C7;
+  --life-bg: rgba(244, 169, 199, 0.16);
+  --ref: #F07178;
+  --ref-bg: rgba(240, 113, 120, 0.16);
+  --flower: #EFA8D0;
+  --flower-bg: rgba(239, 168, 208, 0.14);
+  --poop: #C99768;
+  --poop-bg: rgba(201, 151, 104, 0.16);
+  --ok: #5BD1A1;
+  --ok-bg: rgba(91, 209, 161, 0.15);
+  --nh: #7CC8F8;
+  --nh-bg: rgba(124, 200, 248, 0.15);
+  --shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #F3F0E8;
+    --surface: #FFFFFF;
+    --surface-2: #ECE7DA;
+    --surface-3: #E2DAC8;
+    --line: rgba(21, 35, 32, 0.14);
+    --line-soft: rgba(21, 35, 32, 0.08);
+    --text: #152320;
+    --text-sub: #445651;
+    --text-dim: #667872;
+    --brass: #9A6E12;
+    --brass-soft: rgba(154, 110, 18, 0.12);
+    --brass-ink: #FFFFFF;
+    --life: #B8356E;
+    --life-bg: rgba(184, 53, 110, 0.11);
+    --ref: #B93843;
+    --ref-bg: rgba(185, 56, 67, 0.11);
+    --flower: #9C4175;
+    --flower-bg: rgba(156, 65, 117, 0.10);
+    --poop: #7C532E;
+    --poop-bg: rgba(124, 83, 46, 0.12);
+    --ok: #157F58;
+    --ok-bg: rgba(21, 127, 88, 0.11);
+    --nh: #186A9C;
+    --nh-bg: rgba(24, 106, 156, 0.11);
+    --shadow: 0 10px 28px rgba(21, 35, 32, 0.10);
+  }
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+  line-height: 1.45;
+  overflow-x: hidden;
+}
+
+body {
+  min-height: 100vh;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+}
+
+.wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 18px 16px 24px;
+}
+
+/* Hero Plaque */
+.hero {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  padding: 20px 18px 18px;
+  box-shadow: var(--shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 92% 8%, var(--brass-soft), transparent 48%);
+  pointer-events: none;
+}
+
+.hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.title {
+  margin: 0;
+  font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.hero-sub {
+  margin: 5px 0 0;
+  font-size: 13px;
+  color: var(--text-sub);
+}
+
+.total-badge {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.total-num {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--brass);
+}
+
+.total-unit {
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-top: 3px;
+}
+
+/* Milestone Progress */
+.milestone {
+  margin-top: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+.milestone-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+
+.milestone-row strong {
+  font-family: "JetBrains Mono", monospace;
+  color: var(--brass);
+}
+
+.bar-track {
+  width: 100%;
+  height: 8px;
+  background: var(--surface-3);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.bar-fill {
+  height: 100%;
+  background: var(--brass);
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+/* Tappable Stat Grid */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+  position: relative;
+  z-index: 1;
+}
+
+@media (min-width: 640px) {
+  .stats-grid {
+    grid-template-columns: repeat(6, 1fr);
+  }
+}
+
+.stat-tile {
+  appearance: none;
+  border: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  color: var(--text);
+  border-radius: 14px;
+  padding: 10px 8px;
+  min-height: 60px;
+  text-align: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease;
+  font-family: inherit;
+}
+
+.stat-tile:active { transform: scale(0.97); }
+.stat-tile.active { border-color: var(--brass); background: var(--brass-soft); }
+
+.stat-val {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.stat-lbl {
+  font-size: 11.5px;
+  color: var(--text-sub);
+  margin-top: 3px;
+  white-space: nowrap;
+}
+
+/* Legend toggle */
+.legend-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 14px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.legend-btn {
+  appearance: none;
+  border: 1px solid var(--line-soft);
+  background: transparent;
+  color: var(--text-sub);
+  border-radius: 999px;
+  padding: 7px 12px;
+  min-height: 36px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.legend-btn:active { transform: scale(0.97); }
+
+.legend-panel {
+  display: none;
+  margin-top: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: 16px;
+  padding: 12px 14px;
+  font-size: 12.5px;
+  color: var(--text-sub);
+  gap: 6px;
+  flex-direction: column;
+}
+
+.legend-panel.open { display: flex; }
+.legend-row { display: flex; gap: 8px; align-items: baseline; }
+.legend-key { min-width: 44px; font-size: 14px; flex-shrink: 0; }
+.legend-note { margin-top: 4px; font-size: 11.5px; color: var(--text-dim); }
+
+/* Search & Filters */
+.controls {
+  margin-top: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.search-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 14px;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+}
+
+.search-input::placeholder { color: var(--text-dim); }
+.search-input:focus { border-color: var(--brass); }
+
+.sort-select {
+  height: 46px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 12px;
+  font-size: 13.5px;
+  font-family: inherit;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.chips {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  min-width: 0;
+  scrollbar-width: none;
+}
+.chips::-webkit-scrollbar { display: none; }
+
+.chip {
+  appearance: none;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--text-sub);
+  border-radius: 999px;
+  padding: 0 14px;
+  min-height: 40px;
+  font-size: 13px;
+  font-family: inherit;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.chip:active { transform: scale(0.96); }
+.chip.active {
+  background: var(--brass);
+  color: var(--brass-ink);
+  border-color: var(--brass);
+  font-weight: 700;
+}
+
+.result-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--text-dim);
+  margin: 12px 2px 8px;
+}
+
+/* Plaque List */
+.list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 700px) {
+  .list {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+  }
+}
+
+.plaque {
+  appearance: none;
+  width: 100%;
+  text-align: left;
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 15px;
+  padding: 12px 13px;
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.1s ease, border-color 0.15s ease;
+}
+
+.plaque:active { transform: scale(0.985); }
+.plaque.tier-life { border-color: rgba(244, 169, 199, 0.38); }
+.plaque.tier-ref { border-color: rgba(240, 113, 120, 0.34); }
+.plaque.tier-poop { border-color: rgba(201, 151, 104, 0.32); }
+
+.plaque-num {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--brass);
+  background: var(--brass-soft);
+  border-radius: 9px;
+  padding: 5px 7px;
+  min-width: 44px;
+  text-align: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.plaque-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.plaque-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.plaque-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.plaque-memo {
+  margin-top: 4px;
+  font-size: 12.5px;
+  color: var(--text-sub);
+  word-break: break-word;
+}
+
+.badges {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 7px;
+  padding: 2px 7px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.b-life { background: var(--life-bg); color: var(--life); }
+.b-ref { background: var(--ref-bg); color: var(--ref); }
+.b-flower { background: var(--flower-bg); color: var(--flower); }
+.b-poop { background: var(--poop-bg); color: var(--poop); }
+.b-ok { background: var(--ok-bg); color: var(--ok); }
+.b-nh { background: var(--nh-bg); color: var(--nh); }
+.b-miss { background: var(--surface-3); color: var(--text-dim); }
+
+.empty {
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--text-dim);
+  font-size: 14px;
+  grid-column: 1 / -1;
+}
+
+/* FAB */
+.fab {
+  position: fixed;
+  right: 18px;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  background: var(--brass);
+  color: var(--brass-ink);
+  border: none;
+  border-radius: 999px;
+  height: 52px;
+  padding: 0 20px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fab:active { transform: scale(0.95); }
+
+/* Modal Sheet */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  display: none;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 100;
+}
+.backdrop.open { display: flex; }
+
+.sheet {
+  width: 100%;
+  max-width: 560px;
+  background: var(--surface);
+  border-top: 1px solid var(--line);
+  border-radius: 24px 24px 0 0;
+  padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+  max-height: 88vh;
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+
+@media (min-width: 640px) {
+  .backdrop { align-items: center; }
+  .sheet { border-radius: 22px; border: 1px solid var(--line); padding-bottom: 22px; }
+}
+
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.sheet-title {
+  margin: 0;
+  font-family: "Do Hyeon", "Pretendard", sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+}
+
+.close-btn {
+  appearance: none;
+  border: none;
+  background: var(--surface-2);
+  color: var(--text);
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.field { margin-bottom: 14px; }
+.field label {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-sub);
+  margin-bottom: 6px;
+}
+
+.field input[type="text"],
+.field textarea {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 11px 13px;
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+}
+.field textarea { min-height: 84px; resize: vertical; }
+.field input[type="text"]:focus,
+.field textarea:focus { border-color: var(--brass); }
+
+.tier-picker {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.tier-opt {
+  appearance: none;
+  border: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  color: var(--text-sub);
+  border-radius: 11px;
+  padding: 9px 4px;
+  font-size: 12px;
+  font-family: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+.tier-opt.active {
+  border-color: var(--brass);
+  background: var(--brass-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.toggle-row {
+  display: flex;
+  gap: 8px;
+}
+
+.toggle-btn {
+  flex: 1;
+  appearance: none;
+  border: 1px solid var(--line-soft);
+  background: var(--surface-2);
+  color: var(--text-sub);
+  border-radius: 12px;
+  min-height: 44px;
+  font-size: 13.5px;
+  font-family: inherit;
+  cursor: pointer;
+}
+.toggle-btn.active-ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok); font-weight: 700; }
+.toggle-btn.active-nh { background: var(--nh-bg); color: var(--nh); border-color: var(--nh); font-weight: 700; }
+
+.sheet-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.btn-primary {
+  flex: 1;
+  appearance: none;
+  border: none;
+  background: var(--brass);
+  color: var(--brass-ink);
+  border-radius: 14px;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.btn-secondary {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--text-sub);
+  border-radius: 14px;
+  min-height: 48px;
+  padding: 0 16px;
+  font-size: 14px;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(86px + env(safe-area-inset-bottom));
+  transform: translateX(-50%) translateY(12px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  z-index: 200;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.more-btn {
+  width: 100%;
+  margin-top: 12px;
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  border-radius: 14px;
+  min-height: 48px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.orig-raw {
+  font-size: 12px;
+  color: var(--text-dim);
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 8px 10px;
+  margin-bottom: 12px;
+  word-break: break-word;
+}
+
+.rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  background: var(--brass-soft);
+  border: 1px solid var(--line);
+  color: var(--brass);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+
+.rank-pill {
+  appearance: none;
+  cursor: pointer;
+  font-family: inherit;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.rank-pill:active { transform: scale(0.96); }
+.rank-list { display: flex; flex-direction: column; gap: 6px; }
+.rank-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  font-size: 14px;
+}
+.rank-row.current {
+  background: var(--brass-soft);
+  border-color: var(--brass);
+  font-weight: 700;
+}
+.rank-range {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 12.5px;
+  color: var(--text-sub);
+}
+.rank-now {
+  font-size: 11px;
+  color: var(--brass-ink);
+  background: var(--brass);
+  border-radius: 999px;
+  padding: 2px 8px;
+  margin-left: 6px;
+  font-weight: 700;
+}
+
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <div class="hero-top">
+      <div>
+        <h1 class="title">방탈출 로그북</h1>
+        <p class="hero-sub">내가 연 문과 한 줄 후기를 쌓는 아카이브</p>
+        <button type="button" class="rank-pill" id="rank-pill">🥚 입문 대기 ›</button>
+      </div>
+      <div class="total-badge">
+        <div class="total-num" id="stat-total">0</div>
+        <div class="total-unit">누적 방수</div>
+      </div>
+    </div>
+
+    <div class="milestone">
+      <div class="milestone-row">
+        <span>다음 이정표 · <strong id="ms-target">50방</strong></span>
+        <span id="ms-left">50방 남음</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="ms-bar" style="width:0%"></div></div>
+    </div>
+
+    <div class="stats-grid" id="stats-grid">
+      <button class="stat-tile" data-filter="life"><div class="stat-val" id="s-life" style="color:var(--life)">0</div><div class="stat-lbl">🎀 인생테마</div></button>
+      <button class="stat-tile" data-filter="ref"><div class="stat-val" id="s-ref" style="color:var(--ref)">0</div><div class="stat-lbl">🌹 꽃밭길</div></button>
+      <button class="stat-tile" data-filter="flower"><div class="stat-val" id="s-flower" style="color:var(--flower)">0</div><div class="stat-lbl">🌸 꽃길</div></button>
+      <button class="stat-tile" data-filter="poop"><div class="stat-val" id="s-poop" style="color:var(--poop)">0</div><div class="stat-lbl">💩 흙길</div></button>
+      <button class="stat-tile" data-filter="cleared"><div class="stat-val" id="s-clear" style="color:var(--ok)">0%</div><div class="stat-lbl">✅ 성공률</div></button>
+      <button class="stat-tile" data-filter="nohint"><div class="stat-val" id="s-nh" style="color:var(--nh)">0</div><div class="stat-lbl">😎 노힌트*</div></button>
+    </div>
+  </section>
+
+  <div class="legend-bar">
+    <button class="legend-btn" id="toggle-legend">표기 기준 보기</button>
+    <div style="display:flex;gap:6px;">
+      <button class="legend-btn" id="random-btn">🎲 랜덤 추억 뽑기</button>
+      <button class="legend-btn" id="copy-btn">📋 전체 텍스트 내보내기</button>
+    </div>
+  </div>
+  <div class="legend-panel" id="legend-panel">
+    <div class="legend-row"><span class="legend-key">🎀</span><span>인생테마 — 옵저버로 또 가고 싶을 만큼 처음부터 끝까지 완벽했던 테마</span></div>
+    <div class="legend-row"><span class="legend-key">🌹</span><span>꽃밭길 — 다른 테마의 기준이 되는 명작! 고민 없이 추천하고 싶은 테마</span></div>
+    <div class="legend-row"><span class="legend-key">🌸</span><span>꽃길 — 기분 좋게 즐기고 나온 테마, 가끔씩 다시 생각나요</span></div>
+    <div class="legend-row"><span class="legend-key">💩</span><span>흙길 — 살짝 아쉬움이 컸던 테마… 탈출보다 나가고 싶었던 순간도!</span></div>
+    <div class="legend-note">* 노힌트 버튼을 켜면 상단 통계와 필터에서 자동으로 모아 볼 수 있어요!</div>
+  </div>
+
+  <div class="controls">
+    <div class="search-row">
+      <input type="search" class="search-input" id="search-input" placeholder="테마 이름, 메모, 번호 검색 (예: 공포, 인테, 151)">
+      <select class="sort-select" id="sort-select" aria-label="정렬 방식">
+        <option value="desc">최신순</option>
+        <option value="asc">1번부터</option>
+        <option value="tier">등급순</option>
+      </select>
+    </div>
+    <div class="chips" id="chips">
+      <button class="chip active" data-filter="all">전체</button>
+      <button class="chip" data-filter="life">🎀 인생테마</button>
+      <button class="chip" data-filter="ref">🌹 꽃밭길</button>
+      <button class="chip" data-filter="flower">🌸 꽃길</button>
+      <button class="chip" data-filter="poop">💩 흙길</button>
+      <button class="chip" data-filter="cleared">✅ 성공</button>
+      <button class="chip" data-filter="uncleared">미표기/실패</button>
+      <button class="chip" data-filter="nohint">😎 노힌트*</button>
+    </div>
+  </div>
+
+  <div class="result-meta">
+    <span id="result-count">0개 표시 중</span>
+    <span>항목 탭하면 수정 · 추가 가능</span>
+  </div>
+
+  <div class="list" id="list"></div>
+  <button class="more-btn" id="more-btn" style="display:none">더 보기</button>
+</div>
+
+<button class="fab" id="add-btn">＋ 새 방 기록</button>
+
+<div class="backdrop" id="backdrop">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="sheet-title">방 기록</h2>
+      <button class="close-btn" id="close-sheet" aria-label="닫기">×</button>
+    </div>
+    <div class="orig-raw" id="orig-raw" style="display:none"></div>
+    <div class="field">
+      <label for="f-title">테마 이름</label>
+      <input type="text" id="f-title" placeholder="예: 오늘 다녀온 테마 이름">
+    </div>
+    <div class="field">
+      <label>등급</label>
+      <div class="tier-picker" id="tier-picker">
+        <button type="button" class="tier-opt" data-tier="life">🎀<br>인생</button>
+        <button type="button" class="tier-opt" data-tier="ref">🌹<br>꽃밭길</button>
+        <button type="button" class="tier-opt" data-tier="flower">🌸<br>꽃길</button>
+        <button type="button" class="tier-opt" data-tier="normal">일반</button>
+        <button type="button" class="tier-opt" data-tier="poop">💩<br>흙길</button>
+      </div>
+    </div>
+    <div class="field">
+      <label>상태</label>
+      <div class="toggle-row">
+        <button type="button" class="toggle-btn" id="f-cleared">✅ 성공</button>
+        <button type="button" class="toggle-btn" id="f-nohint">😎 노힌트</button>
+      </div>
+    </div>
+    <div class="field">
+      <label for="f-memo">메모 (남은 시간, 힌트, 한 줄 후기)</label>
+      <textarea id="f-memo" placeholder="예: 12:34 남음, 연출 미쳤다!"></textarea>
+    </div>
+    <div class="sheet-actions">
+      <button type="button" class="btn-secondary" id="delete-btn" style="display:none">삭제</button>
+      <button type="button" class="btn-primary" id="save-btn">저장</button>
+    </div>
+  </div>
+</div>
+
+<div class="backdrop" id="export-backdrop">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <h2 class="sheet-title">전체 텍스트 백업</h2>
+      <button class="close-btn" id="close-export" aria-label="닫기">×</button>
+    </div>
+    <p style="margin:0 0 10px;font-size:12.5px;color:var(--text-sub);">길게 눌러 전체 선택·복사하거나, 아래 버튼으로 `.txt` 파일로 저장할 수 있어요.</p>
+    <div class="field">
+      <textarea id="export-text" readonly style="min-height:260px;font-size:12.5px;font-family:'Pretendard',sans-serif;"></textarea>
+    </div>
+    <div class="sheet-actions">
+      <a class="btn-primary" id="download-txt" download="escape-log.txt" href="#" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">.txt 파일 저장</a>
+    </div>
+  </div>
+</div>
+
+
+<div class="backdrop" id="rank-backdrop">
+  <div class="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-head">
+      <h2 class="sheet-title">방탈러 등급표</h2>
+      <button class="close-btn" id="close-rank" aria-label="닫기">×</button>
+    </div>
+    <p style="margin:0 0 12px;font-size:12.5px;color:var(--text-sub);" id="rank-summary"></p>
+    <div class="rank-list" id="rank-list"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE_DATA = [];
+
+
+const RANKS = [
+  { min: 0, max: 0, next: 1, label: "🥚 입문 대기", nextLabel: "🦠 방세포" },
+  { min: 1, max: 10, next: 11, label: "🦠 방세포", nextLabel: "🍼 방아기" },
+  { min: 11, max: 29, next: 30, label: "🍼 방아기", nextLabel: "🐣 방린이 1" },
+  { min: 30, max: 49, next: 50, label: "🐣 방린이 1", nextLabel: "🐥 방린이 2" },
+  { min: 50, max: 99, next: 100, label: "🐥 방린이 2", nextLabel: "🧭 방탈러" },
+  { min: 100, max: 199, next: 200, label: "🧭 방탈러", nextLabel: "🗝️ 방중수" },
+  { min: 200, max: 299, next: 300, label: "🗝️ 방중수", nextLabel: "🔥 방고수" },
+  { min: 300, max: 399, next: 400, label: "🔥 방고수", nextLabel: "👑 방고인물" },
+  { min: 400, max: 499, next: 500, label: "👑 방고인물", nextLabel: "🗿 방석" },
+  { min: 500, max: 999, next: 1000, label: "🗿 방석", nextLabel: "🌌 방신" },
+  { min: 1000, max: Infinity, next: null, label: "🌌 방신", nextLabel: null }
+];
+
+function getRank(total) {
+  return RANKS.find(r => total >= r.min && total <= r.max) || RANKS[0];
+}
+
+const TIER_ORDER = { life: 0, ref: 1, flower: 2, normal: 3, poop: 4 };
+const TIER_LABEL = {
+  life: "🎀 인생테마",
+  ref: "🌹 꽃밭길",
+  flower: "🌸 꽃길",
+  poop: "💩 흙길"
+};
+
+let activeFilter = "all";
+let searchTerm = "";
+let sortMode = "desc";
+let pageSize = 60;
+let editingNum = null;
+let editingIsNew = false;
+let formTier = "normal";
+let formCleared = true;
+let formNoHint = false;
+
+function loadAllRooms() {
+  const map = new Map();
+  for (const base of BASE_DATA) {
+    let item = Object.assign({}, base);
+    try {
+      const saved = localStorage.getItem("esc_edit_" + base.n);
+      if (saved) {
+        const patch = JSON.parse(saved);
+        if (patch.deleted) continue;
+        item = Object.assign(item, patch);
+      }
+    } catch (e) {}
+    map.set(item.n, item);
+  }
+  // Load added rooms
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith("esc_add_")) {
+      try {
+        const item = JSON.parse(localStorage.getItem(k));
+        if (item && !item.deleted && typeof item.n === "number") {
+          map.set(item.n, item);
+        }
+      } catch (e) {}
+    }
+  }
+  return Array.from(map.values());
+}
+
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[c]));
+}
+
+function showToast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+}
+
+function updateStats(rooms) {
+  const total = rooms.length;
+  const life = rooms.filter(r => r.tier === "life").length;
+  const ref = rooms.filter(r => r.tier === "ref").length;
+  const flower = rooms.filter(r => r.tier === "flower").length;
+  const poop = rooms.filter(r => r.tier === "poop").length;
+  const cleared = rooms.filter(r => r.cleared).length;
+  const nh = rooms.filter(r => r.noHint).length;
+
+  document.getElementById("stat-total").textContent = total;
+  document.getElementById("s-life").textContent = life;
+  document.getElementById("s-ref").textContent = ref;
+  document.getElementById("s-flower").textContent = flower;
+  document.getElementById("s-poop").textContent = poop;
+  document.getElementById("s-clear").textContent = total ? ((cleared / total) * 100).toFixed(1) + "%" : "0%";
+  document.getElementById("s-nh").textContent = nh;
+
+  const rank = getRank(total);
+  const rp = document.getElementById("rank-pill");
+  if (rp) rp.textContent = rank.label + " ›";
+  if (rank.next === null) {
+    document.getElementById("ms-target").textContent = "최고 등급 달성!";
+    document.getElementById("ms-left").textContent = "🌌 방신 도달";
+    document.getElementById("ms-bar").style.width = "100%";
+  } else {
+    const span = Math.max(1, rank.next - rank.min);
+    const pct = Math.min(100, Math.max(0, ((total - rank.min) / span) * 100));
+    const left = rank.next - total;
+    document.getElementById("ms-target").textContent = `${rank.nextLabel} (${rank.next}방)`;
+    document.getElementById("ms-left").textContent = left === 1 ? "딱 1방 남음!" : `딱 ${left}방 남음!`;
+    document.getElementById("ms-bar").style.width = pct.toFixed(1) + "%";
+  }
+}
+
+function getFiltered(rooms) {
+  const q = searchTerm.trim().toLowerCase();
+  let list = rooms.filter(r => {
+    if (activeFilter === "life" && r.tier !== "life") return false;
+    if (activeFilter === "ref" && r.tier !== "ref") return false;
+    if (activeFilter === "flower" && r.tier !== "flower") return false;
+    if (activeFilter === "poop" && r.tier !== "poop") return false;
+    if (activeFilter === "cleared" && !r.cleared) return false;
+    if (activeFilter === "uncleared" && r.cleared) return false;
+    if (activeFilter === "nohint" && !r.noHint) return false;
+    if (q) {
+      const hay = `#${r.n} ${r.title} ${r.memo} ${r.raw || ""} ${r.extra || ""}`.toLowerCase();
+      return hay.includes(q);
+    }
+    return true;
+  });
+
+  if (sortMode === "desc") {
+    list.sort((a, b) => b.n - a.n);
+  } else if (sortMode === "asc") {
+    list.sort((a, b) => a.n - b.n);
+  } else if (sortMode === "tier") {
+    list.sort((a, b) => (TIER_ORDER[a.tier] - TIER_ORDER[b.tier]) || (b.n - a.n));
+  }
+  return list;
+}
+
+function render() {
+  const rooms = loadAllRooms();
+  updateStats(rooms);
+  const filtered = getFiltered(rooms);
+  const listEl = document.getElementById("list");
+  document.getElementById("result-count").textContent = `${filtered.length}개 표시 중`;
+
+  document.querySelectorAll(".chip").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.filter === activeFilter);
+  });
+  document.querySelectorAll(".stat-tile").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.filter === activeFilter);
+  });
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty">아직 표시할 방 기록이 없어요. 아래 + 새 방 기록 버튼으로 첫 방을 남겨 보세요!</div>`;
+    document.getElementById("more-btn").style.display = "none";
+    return;
+  }
+
+  const slice = filtered.slice(0, pageSize);
+  listEl.innerHTML = slice.map(r => {
+    const badges = [];
+    if (r.tier === "life") badges.push(`<span class="badge b-life">🎀 인생테마</span>`);
+    if (r.tier === "ref") badges.push(`<span class="badge b-ref">🌹 꽃밭길</span>`);
+    if (r.tier === "flower") badges.push(`<span class="badge b-flower">🌸 꽃길</span>`);
+    if (r.tier === "poop") badges.push(`<span class="badge b-poop">💩 흙길</span>`);
+    if (r.cleared) badges.push(`<span class="badge b-ok">✅ 성공</span>`);
+    else badges.push(`<span class="badge b-miss">미표기/실패</span>`);
+    if (r.noHint) badges.push(`<span class="badge b-nh">노힌트</span>`);
+
+    const memoText = (r.memo || "").replace(/^✅/, "").trim();
+    return `
+      <button class="plaque tier-${r.tier}" data-num="${r.n}">
+        <span class="plaque-num">#${r.n}</span>
+        <span class="plaque-body">
+          <span class="plaque-head">
+            <span class="plaque-title">${escapeHtml(r.title || r.raw)}</span>
+          </span>
+          ${memoText ? `<div class="plaque-memo">${escapeHtml(memoText)}</div>` : ""}
+          <div class="badges">${badges.join("")}</div>
+        </span>
+      </button>
+    `;
+  }).join("");
+
+  const moreBtn = document.getElementById("more-btn");
+  if (filtered.length > pageSize) {
+    moreBtn.style.display = "block";
+    moreBtn.textContent = `더 보기 (${filtered.length - pageSize}개 남음)`;
+  } else {
+    moreBtn.style.display = "none";
+  }
+}
+
+function syncFormButtons() {
+  document.querySelectorAll(".tier-opt").forEach(b => {
+    b.classList.toggle("active", b.dataset.tier === formTier);
+  });
+  const cl = document.getElementById("f-cleared");
+  cl.classList.toggle("active-ok", formCleared);
+  cl.textContent = formCleared ? "✅ 성공" : "미표기/실패";
+  const nh = document.getElementById("f-nohint");
+  nh.classList.toggle("active-nh", formNoHint);
+  nh.textContent = formNoHint ? "😎 노힌트 ON" : "노힌트";
+}
+
+function openEdit(num) {
+  const rooms = loadAllRooms();
+  const r = rooms.find(x => x.n === num);
+  if (!r) return;
+  editingNum = r.n;
+  editingIsNew = !BASE_DATA.some(b => b.n === r.n);
+  document.getElementById("sheet-title").textContent = `#${r.n} 방 기록 수정`;
+  const origEl = document.getElementById("orig-raw");
+  if (r.raw && r.raw !== r.title) {
+    origEl.style.display = "block";
+    origEl.textContent = "원본: " + r.raw;
+  } else {
+    origEl.style.display = "none";
+  }
+  document.getElementById("f-title").value = r.title || "";
+  document.getElementById("f-memo").value = r.memo || "";
+  formTier = r.tier || "normal";
+  formCleared = !!r.cleared;
+  formNoHint = !!r.noHint;
+  document.getElementById("delete-btn").style.display = editingIsNew ? "inline-flex" : "none";
+  syncFormButtons();
+  document.getElementById("backdrop").classList.add("open");
+}
+
+function openNew() {
+  const rooms = loadAllRooms();
+  const nextNum = rooms.reduce((m, r) => Math.max(m, r.n), 0) + 1;
+  editingNum = nextNum;
+  editingIsNew = true;
+  document.getElementById("sheet-title").textContent = `#${nextNum} 새 방 기록`;
+  document.getElementById("orig-raw").style.display = "none";
+  document.getElementById("f-title").value = "";
+  document.getElementById("f-memo").value = "";
+  formTier = "normal";
+  formCleared = true;
+  formNoHint = false;
+  document.getElementById("delete-btn").style.display = "none";
+  syncFormButtons();
+  document.getElementById("backdrop").classList.add("open");
+  setTimeout(() => document.getElementById("f-title").focus(), 100);
+}
+
+function closeSheet() {
+  document.getElementById("backdrop").classList.remove("open");
+}
+
+document.getElementById("chips").addEventListener("click", e => {
+  const b = e.target.closest(".chip");
+  if (!b) return;
+  activeFilter = b.dataset.filter;
+  pageSize = 60;
+  render();
+});
+
+document.getElementById("stats-grid").addEventListener("click", e => {
+  const b = e.target.closest(".stat-tile");
+  if (!b) return;
+  activeFilter = (activeFilter === b.dataset.filter) ? "all" : b.dataset.filter;
+  pageSize = 60;
+  render();
+});
+
+document.getElementById("search-input").addEventListener("input", e => {
+  searchTerm = e.target.value;
+  pageSize = 60;
+  render();
+});
+
+document.getElementById("sort-select").addEventListener("change", e => {
+  sortMode = e.target.value;
+  pageSize = 60;
+  render();
+});
+
+document.getElementById("list").addEventListener("click", e => {
+  const b = e.target.closest(".plaque");
+  if (!b) return;
+  openEdit(Number(b.dataset.num));
+});
+
+document.getElementById("more-btn").addEventListener("click", () => {
+  pageSize += 80;
+  render();
+});
+
+document.getElementById("toggle-legend").addEventListener("click", () => {
+  document.getElementById("legend-panel").classList.toggle("open");
+});
+
+document.getElementById("random-btn").addEventListener("click", () => {
+  const rooms = loadAllRooms();
+  const favs = rooms.filter(r => ["life", "ref", "flower"].includes(r.tier));
+  const pool = favs.length ? favs : rooms;
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  if (pick) openEdit(pick.n);
+});
+
+document.getElementById("copy-btn").addEventListener("click", () => {
+  const rooms = loadAllRooms().sort((a, b) => a.n - b.n);
+  const lines = rooms.map(r => {
+    const t = r.tier === "life" ? "🎀" : r.tier === "ref" ? "🌹" : r.tier === "flower" ? "🌸" : r.tier === "poop" ? "💩" : "";
+    const c = r.cleared ? "✅" : "";
+    const nh = r.noHint ? " [노힌트]" : "";
+    const memo = r.memo ? " " + r.memo : "";
+    return `${r.n}. ${r.title}${c}${t}${nh}${memo}`;
+  });
+  const text = lines.join("\n");
+  const ta = document.getElementById("export-text");
+  ta.value = text;
+  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const dl = document.getElementById("download-txt");
+  dl.href = url;
+  dl.download = `escape-log-${rooms.length}.txt`;
+  document.getElementById("export-backdrop").classList.add("open");
+});
+
+document.getElementById("close-export").addEventListener("click", () => {
+  document.getElementById("export-backdrop").classList.remove("open");
+});
+document.getElementById("export-backdrop").addEventListener("click", e => {
+  if (e.target.id === "export-backdrop") document.getElementById("export-backdrop").classList.remove("open");
+});
+
+document.getElementById("add-btn").addEventListener("click", openNew);
+document.getElementById("close-sheet").addEventListener("click", closeSheet);
+document.getElementById("backdrop").addEventListener("click", e => {
+  if (e.target.id === "backdrop") closeSheet();
+});
+
+document.getElementById("tier-picker").addEventListener("click", e => {
+  const b = e.target.closest(".tier-opt");
+  if (!b) return;
+  formTier = b.dataset.tier;
+  syncFormButtons();
+});
+
+document.getElementById("f-cleared").addEventListener("click", () => {
+  formCleared = !formCleared;
+  syncFormButtons();
+});
+
+document.getElementById("f-nohint").addEventListener("click", () => {
+  formNoHint = !formNoHint;
+  syncFormButtons();
+});
+
+document.getElementById("save-btn").addEventListener("click", () => {
+  const title = document.getElementById("f-title").value.trim();
+  const memo = document.getElementById("f-memo").value.trim();
+  if (!title) {
+    showToast("테마 이름을 입력해 주세요!");
+    return;
+  }
+  const payload = {
+    n: editingNum,
+    title,
+    memo,
+    tier: formTier,
+    cleared: formCleared,
+    noHint: formNoHint,
+    raw: `${title}${formCleared ? "✅" : ""}${memo ? " " + memo : ""}`
+  };
+  const key = editingIsNew ? ("esc_add_" + editingNum) : ("esc_edit_" + editingNum);
+  localStorage.setItem(key, JSON.stringify(payload));
+  closeSheet();
+  showToast(`#${editingNum} 저장 완료!`);
+  render();
+});
+
+document.getElementById("delete-btn").addEventListener("click", () => {
+  if (editingIsNew) {
+    localStorage.removeItem("esc_add_" + editingNum);
+    closeSheet();
+    showToast(`#${editingNum} 삭제했어요`);
+    render();
+  }
+});
+
+
+function openRankSheet() {
+  const total = loadAllRooms().length;
+  const cur = getRank(total);
+  const sumEl = document.getElementById("rank-summary");
+  if (cur.next === null) {
+    sumEl.textContent = `현재 ${total}방 · 최고 등급 도달!`;
+  } else {
+    sumEl.textContent = `현재 ${total}방 · ${cur.nextLabel}까지 ${cur.next - total}방 남음`;
+  }
+  const listEl = document.getElementById("rank-list");
+  listEl.innerHTML = RANKS.map(r => {
+    const isCur = r.label === cur.label;
+    const rangeTxt = r.max === Infinity ? `${r.min}방+` : (r.min === r.max ? `${r.min}방` : `${r.min}~${r.max}방`);
+    return `
+      <div class="rank-row${isCur ? " current" : ""}">
+        <span>${r.label}${isCur ? '<span class="rank-now">현재</span>' : ''}</span>
+        <span class="rank-range">${rangeTxt}</span>
+      </div>
+    `;
+  }).join("");
+  document.getElementById("rank-backdrop").classList.add("open");
+}
+
+document.getElementById("rank-pill").addEventListener("click", openRankSheet);
+document.getElementById("close-rank").addEventListener("click", () => {
+  document.getElementById("rank-backdrop").classList.remove("open");
+});
+document.getElementById("rank-backdrop").addEventListener("click", e => {
+  if (e.target.id === "rank-backdrop") document.getElementById("rank-backdrop").classList.remove("open");
+});
+
+render();
+</script>
+<script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
