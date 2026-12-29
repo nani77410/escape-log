@@ -1248,12 +1248,17 @@ document.getElementById("toggle-legend").addEventListener("click", () => {
   document.getElementById("legend-panel").classList.toggle("open");
 });
 
+let lastRandomRoom = null;
 document.getElementById("random-btn").addEventListener("click", () => {
   const rooms = loadAllRooms();
-  const favs = rooms.filter(r => ["life", "ref", "flower"].includes(r.tier));
-  const pool = favs.length ? favs : rooms;
+  if (!rooms.length) return;
+  const filtered = rooms.length > 1 ? rooms.filter(r => r.n !== lastRandomRoom) : rooms;
+  const pool = filtered.length ? filtered : rooms;
   const pick = pool[Math.floor(Math.random() * pool.length)];
-  if (pick) openEdit(pick.n);
+  if (pick) {
+    lastRandomRoom = pick.n;
+    openEdit(pick.n);
+  }
 });
 
 document.getElementById("copy-btn").addEventListener("click", () => {
