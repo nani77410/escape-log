@@ -339,13 +339,6 @@ body {
 .search-input::placeholder { color: var(--text-dim); }
 .search-input:focus { border-color: var(--brass); }
 
-/* Keep the full placeholder readable at ~375px iPhone width next to the sort select */
-@media (max-width: 420px) {
-  .search-row { gap: 6px; }
-  .search-input { padding: 0 10px; }
-  .sort-select { padding: 0 8px; }
-}
-
 .sort-select {
   height: 46px;
   border-radius: 14px;
@@ -357,6 +350,13 @@ body {
   font-family: inherit;
   flex-shrink: 0;
   cursor: pointer;
+}
+
+/* Keep the full placeholder readable at ~375px iPhone width next to the sort select */
+@media (max-width: 420px) {
+  .search-row { gap: 6px; }
+  .search-input { padding: 0 10px; }
+  .sort-select { padding: 0 8px; }
 }
 
 .chips {
