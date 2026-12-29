@@ -1,5 +1,5 @@
 /* 방탈출 로그북 — offline shell cache */
-const CACHE = "escape-log-v3";
+const CACHE = "escape-log-v4";
 const ASSETS = [
   "./",
   "./index.html",
@@ -32,8 +32,10 @@ self.addEventListener("fetch", (event) => {
 
   // Pages: try network first so updates arrive, fall back to cache offline.
   if (req.mode === "navigate") {
+    // cache: "no-cache" forces revalidation (If-None-Match/If-Modified-Since) so
+    // GitHub Pages' max-age=600 never serves stale index.html on reopen.
     event.respondWith(
-      fetch(req)
+      fetch(req.url, { cache: "no-cache", credentials: "same-origin" })
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
