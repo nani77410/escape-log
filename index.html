@@ -339,6 +339,13 @@ body {
 .search-input::placeholder { color: var(--text-dim); }
 .search-input:focus { border-color: var(--brass); }
 
+/* Keep the full placeholder readable at ~375px iPhone width next to the sort select */
+@media (max-width: 420px) {
+  .search-row { gap: 6px; }
+  .search-input { padding: 0 10px; }
+  .sort-select { padding: 0 8px; }
+}
+
 .sort-select {
   height: 46px;
   border-radius: 14px;
@@ -424,10 +431,37 @@ body {
   cursor: pointer;
   font-family: inherit;
   transition: transform 0.1s ease, border-color 0.15s ease;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
 }
 
 .plaque:active { transform: scale(0.985); }
 .plaque.tier-life { border-color: rgba(244, 169, 199, 0.38); }
+
+/* Long-press drag reorder feedback */
+.plaque.dragging {
+  position: fixed;
+  z-index: 90;
+  margin: 0;
+  cursor: grabbing;
+  pointer-events: none;
+  touch-action: none;
+  background: var(--surface-2);
+  border-color: var(--brass);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42), 0 0 0 1.5px var(--brass);
+  opacity: 0.98;
+  transition: none;
+  will-change: transform;
+}
+.plaque.dragging:active { transform: none; }
+.plaque-placeholder {
+  border: 1.5px dashed var(--brass);
+  border-radius: 15px;
+  background: var(--brass-soft);
+  opacity: 0.7;
+}
+body.is-reordering { -webkit-user-select: none; user-select: none; }
 .plaque.tier-ref { border-color: rgba(240, 113, 120, 0.34); }
 .plaque.tier-poop { border-color: rgba(201, 151, 104, 0.32); }
 
@@ -849,7 +883,7 @@ body {
 
   <div class="controls">
     <div class="search-row">
-      <input type="search" class="search-input" id="search-input" placeholder="테마·메모·번호 검색 (예: 공포)">
+      <input type="search" class="search-input" id="search-input" placeholder="테마, 내용, 번호 검색 (예: 공포)">
       <select class="sort-select" id="sort-select" aria-label="정렬 방식">
         <option value="desc">최신순</option>
         <option value="asc">1번부터</option>
@@ -870,7 +904,7 @@ body {
 
   <div class="result-meta">
     <span id="result-count">0개 표시 중</span>
-    <span>항목 탭하면 수정 · 추가 가능</span>
+    <span>항목 탭하면 수정 · 꾸욱 눌러 순서 바꾸기</span>
   </div>
 
   <div class="list" id="list"></div>
@@ -1295,7 +1329,302 @@ document.getElementById("sort-select").addEventListener("change", e => {
   render();
 });
 
-document.getElementById("list").addEventListener("click", e => {
+/* Long-press drag reorder (v11): hold a plaque ~350ms to pick it up, drag to a
+   new spot, drop to save the new order as esc_add_1..N. Only when unfiltered,
+   not searching, and sorted by number (desc/latest or asc/oldest). */
+const LONG_PRESS_MS = 350;
+const LONG_PRESS_MOVE_PX = 8;
+const DRAG_EDGE_PX = 96;
+const REORDER_GUARD_MSG = "순서 바꾸기는 '전체' 필터 + 번호순에서만 돼요!";
+
+let dragState = null;
+let suppressListClick = false;
+
+function canReorderNow() {
+  return activeFilter === "all" && searchTerm.trim() === "" && (sortMode === "desc" || sortMode === "asc");
+}
+
+function saveRoomOrder(viewNums) {
+  if (BASE_DATA.length > 0) return false;
+  const rooms = loadAllRooms();
+  if (viewNums.length !== rooms.length) return false;
+  const byN = new Map(rooms.map(r => [r.n, r]));
+  const ordered = [];
+  const seen = new Set();
+  for (const n of viewNums) {
+    if (seen.has(n)) return false;
+    const r = byN.get(n);
+    if (!r) return false;
+    seen.add(n);
+    ordered.push(r);
+  }
+
+  // The view is top-to-bottom. In desc (최신순) the top card gets the highest
+  // number; in asc (1번부터) the top card is #1. Store ascending #1..N.
+  const ascending = sortMode === "desc" ? ordered.slice().reverse() : ordered;
+
+  const oldRoomKeys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && (k.startsWith("esc_add_") || k.startsWith("esc_edit_") || k.startsWith("esc_del_"))) oldRoomKeys.push(k);
+  }
+
+  const keep = new Set();
+  const writes = [];
+  ascending.forEach((item, idx) => {
+    const newN = idx + 1;
+    const key = "esc_add_" + newN;
+    keep.add(key);
+    writes.push([key, JSON.stringify(Object.assign({}, item, { n: newN }))]);
+  });
+  for (const [k, v] of writes) localStorage.setItem(k, v);
+  for (const k of oldRoomKeys) {
+    if (!keep.has(k)) localStorage.removeItem(k);
+  }
+  return true;
+}
+
+function endPendingPress() {
+  if (!dragState) return;
+  if (dragState.timer) { clearTimeout(dragState.timer); dragState.timer = null; }
+  if (!dragState.active) dragState = null;
+}
+
+function moveDraggedCard() {
+  const d = dragState;
+  if (!d || !d.active) return;
+  const dy = d.lastY - d.startY;
+  d.card.style.transform = `translate3d(0, ${dy}px, 0) scale(1.02)`;
+}
+
+function findDropBefore(x, y) {
+  const listEl = document.getElementById("list");
+  const cards = Array.from(listEl.querySelectorAll(".plaque:not(.dragging)"));
+  if (!cards.length) return null;
+
+  const r0 = cards[0].getBoundingClientRect();
+  const r1 = cards.length > 1 ? cards[1].getBoundingClientRect() : null;
+  const multiCol = !!(r0 && r1 && Math.abs(r0.top - r1.top) < 6);
+
+  if (!multiCol) {
+    for (const c of cards) {
+      const r = c.getBoundingClientRect();
+      if (y < r.top + r.height / 2) return c;
+    }
+    return null;
+  }
+
+  // Multi-column grid: group cards into visual rows and match pointer x in the row.
+  const rows = [];
+  for (const c of cards) {
+    const r = c.getBoundingClientRect();
+    let row = rows.find(item => Math.abs(item.top - r.top) < 6);
+    if (!row) { row = { top: r.top, bottom: r.bottom, items: [] }; rows.push(row); }
+    row.items.push({ c, r });
+    row.bottom = Math.max(row.bottom, r.bottom);
+  }
+  rows.sort((a, b) => a.top - b.top);
+  for (const row of rows) {
+    if (y >= (row.top + row.bottom) / 2) continue;
+    for (const it of row.items) {
+      if (x < it.r.left + it.r.width / 2) return it.c;
+    }
+    return cards[cards.indexOf(row.items[row.items.length - 1].c) + 1] || null;
+  }
+  return null;
+}
+
+function updateDropPlaceholder() {
+  const d = dragState;
+  if (!d || !d.active || !d.placeholder) return;
+  const listEl = document.getElementById("list");
+  const before = findDropBefore(d.lastX, d.lastY);
+  if (before === d.placeholder.nextSibling) return;
+  if (before === null && d.placeholder === listEl.lastElementChild) return;
+  if (before === null) listEl.appendChild(d.placeholder);
+  else listEl.insertBefore(d.placeholder, before);
+}
+
+function autoScrollDrag() {
+  const d = dragState;
+  if (!d || !d.active) return;
+  const y = d.lastY;
+  let delta = 0;
+  if (y < DRAG_EDGE_PX) delta = -Math.min(18, Math.ceil((DRAG_EDGE_PX - y) / 6));
+  else if (y > window.innerHeight - DRAG_EDGE_PX) delta = Math.min(18, Math.ceil((y - (window.innerHeight - DRAG_EDGE_PX)) / 6));
+  if (delta !== 0) {
+    const beforeY = window.scrollY;
+    window.scrollBy(0, delta);
+    if (window.scrollY !== beforeY) updateDropPlaceholder();
+  }
+  d.scrollRaf = requestAnimationFrame(autoScrollDrag);
+}
+
+function beginCardDrag() {
+  const d = dragState;
+  if (!d) return;
+  const card = d.card;
+  if (!card || !card.isConnected) { dragState = null; return; }
+  const rect = card.getBoundingClientRect();
+  d.active = true;
+  d.rect = rect;
+  suppressListClick = true;
+  try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) {}
+
+  const ph = document.createElement("div");
+  ph.className = "plaque-placeholder";
+  ph.setAttribute("aria-hidden", "true");
+  ph.style.height = rect.height + "px";
+  card.after(ph);
+  d.placeholder = ph;
+
+  card.classList.add("dragging");
+  card.style.position = "fixed";
+  card.style.left = rect.left + "px";
+  card.style.top = rect.top + "px";
+  card.style.width = rect.width + "px";
+  card.style.height = rect.height + "px";
+  card.style.margin = "0";
+  card.style.touchAction = "none";
+
+  try { card.setPointerCapture(d.pointerId); } catch (err) {}
+  document.body.classList.add("is-reordering");
+  try { if (window.getSelection) window.getSelection().removeAllRanges(); } catch (err) {}
+
+  moveDraggedCard();
+  d.scrollRaf = requestAnimationFrame(autoScrollDrag);
+}
+
+function finishCardDrag(cancel) {
+  const d = dragState;
+  dragState = null;
+  if (!d) return;
+  if (d.timer) { clearTimeout(d.timer); d.timer = null; }
+  if (d.scrollRaf) { cancelAnimationFrame(d.scrollRaf); d.scrollRaf = 0; }
+  document.body.classList.remove("is-reordering");
+
+  const listEl = document.getElementById("list");
+  const card = d.card;
+  const ph = d.placeholder;
+
+  let visibleOrder = null;
+  if (!cancel && d.active && canReorderNow() && ph && ph.isConnected) {
+    visibleOrder = [];
+    for (const el of Array.from(listEl.children)) {
+      if (el === ph) visibleOrder.push(Number(card.dataset.num));
+      else if (el.classList && el.classList.contains("plaque") && el !== card) {
+        visibleOrder.push(Number(el.dataset.num));
+      }
+    }
+  }
+
+  if (ph) ph.remove();
+  if (d.active) {
+    card.classList.remove("dragging");
+    if (d.prevStyle === null) card.removeAttribute("style");
+    else card.setAttribute("style", d.prevStyle);
+  }
+
+  if (!visibleOrder || !visibleOrder.length) return;
+
+  const rooms = loadAllRooms();
+  const prevOrder = getFiltered(rooms).map(r => r.n);
+  if (prevOrder.length !== rooms.length) return;
+  const nextOrder = visibleOrder.concat(prevOrder.slice(visibleOrder.length));
+  const changed = nextOrder.length === prevOrder.length && nextOrder.some((n, i) => n !== prevOrder[i]);
+  if (!changed) return;
+
+  if (saveRoomOrder(nextOrder)) {
+    render();
+    showToast("순서를 저장했어요!");
+  }
+}
+
+const listElForDrag = document.getElementById("list");
+
+listElForDrag.addEventListener("pointerdown", e => {
+  if (e.pointerType === "mouse" && e.button !== 0) return;
+  if (dragState) return;
+  const card = e.target.closest(".plaque");
+  if (!card || !listElForDrag.contains(card)) return;
+  suppressListClick = false;
+  dragState = {
+    pointerId: e.pointerId,
+    card,
+    startX: e.clientX,
+    startY: e.clientY,
+    lastX: e.clientX,
+    lastY: e.clientY,
+    active: false,
+    blocked: false,
+    timer: null,
+    scrollRaf: 0,
+    placeholder: null,
+    prevStyle: card.getAttribute("style")
+  };
+  dragState.timer = setTimeout(() => {
+    if (!dragState || dragState.active) return;
+    dragState.timer = null;
+    if (!canReorderNow()) {
+      dragState.blocked = true;
+      suppressListClick = true;
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (err) {}
+      showToast(REORDER_GUARD_MSG);
+      return;
+    }
+    beginCardDrag();
+  }, LONG_PRESS_MS);
+});
+
+window.addEventListener("pointermove", e => {
+  if (!dragState || e.pointerId !== dragState.pointerId) return;
+  dragState.lastX = e.clientX;
+  dragState.lastY = e.clientY;
+  if (!dragState.active) {
+    if (dragState.blocked) return;
+    if (Math.hypot(e.clientX - dragState.startX, e.clientY - dragState.startY) > LONG_PRESS_MOVE_PX) endPendingPress();
+    return;
+  }
+  if (e.cancelable) e.preventDefault();
+  moveDraggedCard();
+  updateDropPlaceholder();
+}, { passive: false });
+
+function handleDragPointerEnd(e) {
+  if (!dragState || e.pointerId !== dragState.pointerId) return;
+  const wasLongPress = dragState.active || dragState.blocked;
+  if (dragState.timer) { clearTimeout(dragState.timer); dragState.timer = null; }
+  if (dragState.active) finishCardDrag(e.type === "pointercancel");
+  else dragState = null;
+  if (wasLongPress) {
+    setTimeout(() => { suppressListClick = false; }, 400);
+  }
+}
+window.addEventListener("pointerup", handleDragPointerEnd);
+window.addEventListener("pointercancel", handleDragPointerEnd);
+window.addEventListener("blur", () => { if (dragState && dragState.active) finishCardDrag(true); });
+
+// Stop the page from scrolling under a finger that is dragging a card, and
+// cancel the pending long-press as soon as a touch moves >8px (normal scroll).
+document.addEventListener("touchmove", e => {
+  if (!dragState) return;
+  if (dragState.active) {
+    if (e.cancelable) e.preventDefault();
+    return;
+  }
+  if (dragState.blocked) return;
+  if (e.touches && e.touches.length === 1) {
+    const t = e.touches[0];
+    if (Math.hypot(t.clientX - dragState.startX, t.clientY - dragState.startY) > LONG_PRESS_MOVE_PX) endPendingPress();
+  }
+}, { passive: false });
+
+listElForDrag.addEventListener("contextmenu", e => {
+  if (e.target && e.target.closest && e.target.closest(".plaque")) e.preventDefault();
+});
+
+listElForDrag.addEventListener("click", e => {
+  if (suppressListClick) { suppressListClick = false; return; }
   const b = e.target.closest(".plaque");
   if (!b) return;
   openEdit(Number(b.dataset.num));
