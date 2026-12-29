@@ -1,5 +1,5 @@
 /* 방탈출 로그북 — offline shell cache */
-const CACHE = "escape-log-v2";
+const CACHE = "escape-log-v3";
 const ASSETS = [
   "./",
   "./index.html",
