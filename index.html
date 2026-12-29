@@ -3,9 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0E1615">
+<meta name="theme-color" content="#F3F0E8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1615" media="(prefers-color-scheme: dark)">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="방탈출 로그북">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -90,18 +91,29 @@ html, body {
   color: var(--text);
   font-family: "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
   line-height: 1.45;
+  -webkit-text-size-adjust: 100%;
   overflow-x: hidden;
+}
+
+/* iOS Safari standalone: overflow-x: clip avoids turning the page into a
+   scroll container, which can swallow vertical scrolling in standalone mode. */
+@supports (overflow-x: clip) {
+  html, body { overflow-x: clip; }
 }
 
 body {
   min-height: 100vh;
-  padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  min-height: 100dvh;
+  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
 }
 
 .wrap {
   max-width: 960px;
   margin: 0 auto;
-  padding: 18px 16px 24px;
+  padding-top: calc(18px + env(safe-area-inset-top, 0px));
+  padding-right: calc(16px + env(safe-area-inset-right, 0px));
+  padding-bottom: 24px;
+  padding-left: calc(16px + env(safe-area-inset-left, 0px));
 }
 
 /* Hero Plaque */
@@ -495,7 +507,7 @@ body {
 .fab {
   position: fixed;
   right: 18px;
-  bottom: calc(20px + env(safe-area-inset-bottom));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
   background: var(--brass);
   color: var(--brass-ink);
   border: none;
@@ -532,8 +544,9 @@ body {
   background: var(--surface);
   border-top: 1px solid var(--line);
   border-radius: 24px 24px 0 0;
-  padding: 18px 18px calc(22px + env(safe-area-inset-bottom));
+  padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px));
   max-height: 88vh;
+  max-height: 88dvh;
   overflow-y: auto;
   box-shadow: var(--shadow);
 }
@@ -674,7 +687,7 @@ body {
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(86px + env(safe-area-inset-bottom));
+  bottom: calc(86px + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%) translateY(12px);
   background: var(--text);
   color: var(--bg);
